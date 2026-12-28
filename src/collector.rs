@@ -150,19 +150,19 @@ impl Collector {
 
     /// Invia un segnale di kill e descrive l'esito per il footer.
     pub fn kill(&self, pid: u32) -> String {
-        // std::process::id() restituisce PID del programma in esecuzione, 
+        // std::process::id() restituisce PID del programma in esecuzione,
         // quindi non posso uccidere me stesso
         if pid <= 1 || pid == std::process::id() {
             return format!("Refusing to kill PID {pid}");
         }
-        // il metodo process mi restituisce un Option<&Process>, 
+        // il metodo process mi restituisce un Option<&Process>,
         // quindi se il processo non esiste più, restituisco un messaggio di errore
         match self.sys.process(Pid::from_u32(pid)) {
             Some(p) => {
                 let name = p.name().to_string_lossy().into_owned();
-                // provo a uccidere il processo; se ci riesco, 
+                // provo a uccidere il processo; se ci riesco,
                 // restituisco un messaggio di successo, altrimenti un messaggio di errore
-                if p.kill() { 
+                if p.kill() {
                     format!("Sent kill signal to {name} ({pid})")
                 } else {
                     format!("Could not kill {name} ({pid}); permission denied?")
@@ -184,56 +184,53 @@ pub fn spawn(
     commands: Receiver<Command>, // lo invia il thread principale per chiedere al collector di uccidere un processo
     interval_ms: Arc<AtomicU64>,
 ) {
-    thread::spawn(move || 
-        {
-            let started = Instant::now();
-            let mut last_update: Option<Instant> = None; // ultima volta che abbiamo raccolto i dati
-            loop 
-            { // inizio del loop infinito del thread del collector
-                let next_update = match last_update 
-                {
-                    None => {
-                        #[cfg(debug_assertions)]
-                        eprintln!(" last_update è None; riga: {}", line!());
-                        started + MINIMUM_CPU_UPDATE_INTERVAL
-                        },
-                    Some(t) => t + Duration::from_millis(interval_ms.load(Ordering::Relaxed)),
-                };
-
-                let wait = next_update.saturating_duration_since(Instant::now()); // quanto tempo dobbiamo aspettare prima di raccogliere i dati
-
-                // sono in ascolto di un comando da parte del thread principale; è bloccante, ma con timeout, così se non arriva nessun comando entro il tempo di attesa, raccoglie i dati
-                match commands.recv_timeout(wait)
-                {   
-                    Ok(Command::Kill(pid)) => { // se arriva un comando di kill, lo esegue e manda un messaggio di notifica al thread principale
-                        #[cfg(debug_assertions)]
-                        eprintln!("comando ricevuto: Kill({})", pid);
-                        if tx.send(Event::Notice(collector.kill(pid))).is_err() 
-                        {
-                            #[cfg(debug_assertions)]
-                            eprintln!("canale chiuso, fermo il collector; riga: {}", line!());
-                            break; // se il thread principale ha chiuso il canale (per esempio all'uscita), esco dal loop e termino il thread
-                        }
-                    }
-                    Err(RecvTimeoutError::Timeout) => { // se non arriva nessun comando entro il tempo di attesa, raccoglie i dati e li manda al thread principale
-                        #[cfg(debug_assertions)]
-                        eprintln!("timeout scaduto, raccolgo i dati; riga: {}", line!());
-                        // faccio una fotografia dello stato del sistema e la invio al thread principale
-                        let snapshot = collector.collect();
-                        last_update = Some(Instant::now());
-                        // lo invio al thread principale; se il thread principale ha chiuso il canale (per esempio all'uscita), esco dal loop e termino il thread
-                        if tx.send(Event::Snapshot(Box::new(snapshot))).is_err() 
-                        {
-                            #[cfg(debug_assertions)]
-                            eprintln!("canale chiuso, fermo il collector; riga: {}", line!());
-                            break;
-                        }
-                    }
-                    Err(RecvTimeoutError::Disconnected) => break,
+    thread::spawn(move || {
+        let started = Instant::now();
+        let mut last_update: Option<Instant> = None; // ultima volta che abbiamo raccolto i dati
+        loop {
+            // inizio del loop infinito del thread del collector
+            let next_update = match last_update {
+                None => {
+                    #[cfg(debug_assertions)]
+                    eprintln!(" last_update è None; riga: {}", line!());
+                    started + MINIMUM_CPU_UPDATE_INTERVAL
                 }
-            } // fine del loop
-        });
-    }
+                Some(t) => t + Duration::from_millis(interval_ms.load(Ordering::Relaxed)),
+            };
+
+            let wait = next_update.saturating_duration_since(Instant::now()); // quanto tempo dobbiamo aspettare prima di raccogliere i dati
+
+            // sono in ascolto di un comando da parte del thread principale; è bloccante, ma con timeout, così se non arriva nessun comando entro il tempo di attesa, raccoglie i dati
+            match commands.recv_timeout(wait) {
+                Ok(Command::Kill(pid)) => {
+                    // se arriva un comando di kill, lo esegue e manda un messaggio di notifica al thread principale
+                    #[cfg(debug_assertions)]
+                    eprintln!("comando ricevuto: Kill({})", pid);
+                    if tx.send(Event::Notice(collector.kill(pid))).is_err() {
+                        #[cfg(debug_assertions)]
+                        eprintln!("canale chiuso, fermo il collector; riga: {}", line!());
+                        break; // se il thread principale ha chiuso il canale (per esempio all'uscita), esco dal loop e termino il thread
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) => {
+                    // se non arriva nessun comando entro il tempo di attesa, raccoglie i dati e li manda al thread principale
+                    #[cfg(debug_assertions)]
+                    eprintln!("timeout scaduto, raccolgo i dati; riga: {}", line!());
+                    // faccio una fotografia dello stato del sistema e la invio al thread principale
+                    let snapshot = collector.collect();
+                    last_update = Some(Instant::now());
+                    // lo invio al thread principale; se il thread principale ha chiuso il canale (per esempio all'uscita), esco dal loop e termino il thread
+                    if tx.send(Event::Snapshot(Box::new(snapshot))).is_err() {
+                        #[cfg(debug_assertions)]
+                        eprintln!("canale chiuso, fermo il collector; riga: {}", line!());
+                        break;
+                    }
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        } // fine del loop
+    });
+}
 
 #[cfg(test)]
 mod tests {
