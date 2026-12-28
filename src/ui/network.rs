@@ -1,4 +1,4 @@
-//! Network tab: aggregate throughput chart plus a per-interface table.
+//! Scheda Rete: grafico del traffico totale più una tabella per interfaccia.
 
 use ratatui::prelude::*;
 use ratatui::symbols::Marker;
@@ -39,7 +39,7 @@ fn render_chart(frame: &mut Frame, area: Rect, app: &App) {
         .max()
         .unwrap_or(0)
         .max(1024);
-    // Head-room so the line never touches the top border.
+    // Margine in alto, così la linea non tocca mai il bordo superiore.
     let y_max = peak as f64 * 1.15;
 
     let datasets = vec![

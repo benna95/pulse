@@ -1,4 +1,4 @@
-//! Help popup listing every key binding.
+//! Popup di aiuto con l'elenco di tutte le scorciatoie da tastiera.
 
 use ratatui::prelude::*;
 use ratatui::widgets::Paragraph;

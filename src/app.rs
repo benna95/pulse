@@ -1,4 +1,4 @@
-//! Application state and the `update` half of the event loop.
+//! Stato dell'applicazione e metà `update` del ciclo degli eventi.
 
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -14,13 +14,13 @@ use crate::history::History;
 use crate::model::{ProcInfo, Snapshot};
 use crate::theme::Theme;
 
-/// Refresh intervals the `+` / `-` keys step through, in milliseconds.
+/// Intervalli di aggiornamento che i tasti `+` / `-` scorrono, in millisecondi.
 pub const INTERVALS: [u64; 6] = [200, 500, 1000, 2000, 5000, 10_000];
 
-/// How many rows PageUp / PageDown move.
+/// Di quante righe si spostano PagSu / PagGiù.
 const PAGE: isize = 10;
 
-/// How long a footer notice stays visible.
+/// Per quanto tempo un avviso resta visibile nel footer.
 const NOTICE_TTL: Duration = Duration::from_secs(4);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,7 +59,7 @@ impl Tab {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mode {
     Normal,
-    /// Typing into the process filter.
+    /// Digitazione nel filtro dei processi.
     Search,
     ConfirmKill {
         pid: u32,
@@ -85,17 +85,17 @@ pub struct App {
     pub snapshot: Snapshot,
     pub history: History,
 
-    /// Process table state. `selected()` indexes into `view`.
+    /// Stato della tabella dei processi. `selected()` è un indice in `view`.
     pub table_state: TableState,
-    /// Indices into `snapshot.procs`, filtered and sorted for display.
+    /// Indici in `snapshot.procs`, filtrati e ordinati per la visualizzazione.
     pub view: Vec<usize>,
-    /// PID of the selected row, so the selection survives re-sorting.
+    /// PID della riga selezionata, così la selezione sopravvive al riordino.
     selected_pid: Option<u32>,
     pub sort: SortKey,
     pub sort_desc: bool,
     pub search: String,
 
-    /// Current refresh interval, shared with the collector thread.
+    /// Intervallo di aggiornamento attuale, condiviso con il thread del collector.
     pub interval_ms: Arc<AtomicU64>,
     commands: Sender<Command>,
     notice: Option<(String, Instant)>,
@@ -131,7 +131,7 @@ impl App {
         }
     }
 
-    /// The footer notice, if it has not expired yet.
+    /// L'avviso nel footer, se non è ancora scaduto.
     pub fn notice(&self) -> Option<&str> {
         self.notice
             .as_ref()
@@ -143,7 +143,7 @@ impl App {
         self.interval_ms.load(AtomicOrdering::Relaxed)
     }
 
-    /// The process under the cursor, if any.
+    /// Il processo sotto il cursore, se c'è.
     pub fn selected_process(&self) -> Option<&ProcInfo> {
         let row = self.table_state.selected()?;
         let index = *self.view.get(row)?;
@@ -156,7 +156,7 @@ impl App {
         self.recompute_view();
     }
 
-    // ---- keys ---------------------------------------------------------
+    // ---- tasti --------------------------------------------------------
 
     fn on_key(&mut self, key: KeyEvent) {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
@@ -246,7 +246,7 @@ impl App {
     fn on_key_confirm(&mut self, code: KeyCode, pid: u32) {
         match code {
             KeyCode::Char('y' | 'Y') | KeyCode::Enter => {
-                // The collector owns `sysinfo`, so it performs the kill.
+                // Il collector possiede `sysinfo`, quindi è lui a eseguire il kill.
                 let _ = self.commands.send(Command::Kill(pid));
                 self.mode = Mode::Normal;
             }
@@ -255,21 +255,21 @@ impl App {
         }
     }
 
-    // ---- refresh rate -------------------------------------------------
+    // ---- frequenza di aggiornamento -----------------------------------
 
     fn step_interval(&mut self, faster: bool) {
         let next = step_interval(self.interval(), faster);
         self.interval_ms.store(next, AtomicOrdering::Relaxed);
     }
 
-    // ---- process table ------------------------------------------------
+    // ---- tabella dei processi -----------------------------------------
 
     fn set_sort(&mut self, key: SortKey) {
         if self.sort == key {
             self.sort_desc = !self.sort_desc;
         } else {
             self.sort = key;
-            // Biggest first for numbers that matter, A-Z for names and PIDs.
+            // Prima i più grandi per i numeri che contano, ordine crescente per nomi e PID.
             self.sort_desc = matches!(key, SortKey::Cpu | SortKey::Mem);
         }
         self.recompute_view();
@@ -295,7 +295,7 @@ impl App {
         self.selected_pid = self.snapshot.procs.get(self.view[row]).map(|p| p.pid);
     }
 
-    /// Rebuild `view` (filter + sort) and keep the same process selected.
+    /// Ricostruisce `view` (filtro + ordinamento) e mantiene selezionato lo stesso processo.
     fn recompute_view(&mut self) {
         let needle = self.search.to_lowercase();
         let procs = &self.snapshot.procs;
@@ -314,7 +314,7 @@ impl App {
         });
         self.view = view;
 
-        // Prefer the same PID; otherwise stay near the old row.
+        // Preferisce lo stesso PID; altrimenti resta vicino alla vecchia riga.
         let by_pid = self.selected_pid.and_then(|pid| {
             self.view
                 .iter()
@@ -325,7 +325,7 @@ impl App {
     }
 }
 
-/// Move one step through [`INTERVALS`], clamping at both ends.
+/// Si sposta di un passo in [`INTERVALS`], fermandosi ai due estremi.
 pub fn step_interval(current: u64, faster: bool) -> u64 {
     let idx = INTERVALS
         .iter()
@@ -334,7 +334,7 @@ pub fn step_interval(current: u64, faster: bool) -> u64 {
     let idx = if faster {
         idx.saturating_sub(1)
     } else if INTERVALS[idx] > current {
-        // `current` sits between two presets: snap up to the next one.
+        // `current` sta tra due valori predefiniti: passa al successivo.
         idx
     } else {
         (idx + 1).min(INTERVALS.len() - 1)
@@ -360,7 +360,7 @@ fn compare(a: &ProcInfo, b: &ProcInfo, key: SortKey) -> Ordering {
             .map(|c| c.to_ascii_lowercase())
             .cmp(b.name.bytes().map(|c| c.to_ascii_lowercase())),
     };
-    // PID as tie-breaker keeps the order stable between refreshes.
+    // A parità di valore decide il PID, così l'ordine resta stabile tra gli aggiornamenti.
     primary.then_with(|| a.pid.cmp(&b.pid))
 }
 
@@ -405,23 +405,23 @@ mod tests {
     #[test]
     fn sort_keys_and_direction_toggle() {
         let (mut app, _) = fresh();
-        press(&mut app, KeyCode::Tab); // -> Processes
+        press(&mut app, KeyCode::Tab); // -> Processi
         assert_eq!(app.tab, Tab::Processes);
 
         press(&mut app, KeyCode::Char('m'));
-        assert_eq!(names(&app)[0], "firefox"); // most memory first
+        assert_eq!(names(&app)[0], "firefox"); // prima chi usa più memoria
 
-        press(&mut app, KeyCode::Char('n')); // name A-Z, case-insensitive
+        press(&mut app, KeyCode::Char('n')); // nome A-Z, senza distinguere maiuscole e minuscole
         assert_eq!(
             names(&app),
             ["Code", "firefox", "init", "rust-analyzer", "zsh"]
         );
 
-        press(&mut app, KeyCode::Char('n')); // same key reverses
+        press(&mut app, KeyCode::Char('n')); // lo stesso tasto inverte l'ordine
         assert_eq!(names(&app)[0], "zsh");
 
         press(&mut app, KeyCode::Char('p'));
-        assert_eq!(names(&app)[0], "init"); // PID 1 first
+        assert_eq!(names(&app)[0], "init"); // prima il PID 1
     }
 
     #[test]
@@ -438,7 +438,7 @@ mod tests {
         press(&mut app, KeyCode::Down); // rust-analyzer
         assert_eq!(app.selected_process().unwrap().name, "rust-analyzer");
 
-        press(&mut app, KeyCode::Char('n')); // re-sort by name
+        press(&mut app, KeyCode::Char('n')); // riordina per nome
         assert_eq!(app.selected_process().unwrap().name, "rust-analyzer");
     }
 
@@ -470,9 +470,9 @@ mod tests {
 
         press(&mut app, KeyCode::Enter);
         assert_eq!(app.mode, Mode::Normal);
-        assert_eq!(names(&app), ["rust-analyzer"]); // filter is kept
+        assert_eq!(names(&app), ["rust-analyzer"]); // il filtro resta attivo
 
-        press(&mut app, KeyCode::Esc); // clears the filter
+        press(&mut app, KeyCode::Esc); // azzera il filtro
         assert_eq!(app.view.len(), 5);
 
         press(&mut app, KeyCode::Char('/'));
@@ -481,7 +481,7 @@ mod tests {
         }
         assert_eq!(app.view.len(), 4);
 
-        press(&mut app, KeyCode::Esc); // cancels search and filter
+        press(&mut app, KeyCode::Esc); // annulla ricerca e filtro
         assert_eq!(app.mode, Mode::Normal);
         assert_eq!(app.view.len(), 5);
 
@@ -576,7 +576,7 @@ mod tests {
         let (mut app, _) = fresh();
         press(&mut app, KeyCode::Char('?'));
         assert_eq!(app.mode, Mode::Help);
-        press(&mut app, KeyCode::Char('q')); // closes, does not quit
+        press(&mut app, KeyCode::Char('q')); // chiude il popup, non esce dal programma
         assert_eq!(app.mode, Mode::Normal);
         assert!(!app.should_quit);
     }

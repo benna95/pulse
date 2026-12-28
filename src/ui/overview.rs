@@ -1,4 +1,4 @@
-//! Overview tab: CPU history, network sparklines, memory and per-core bars.
+//! Scheda Panoramica: storico della CPU, sparkline di rete, barre di memoria e per core.
 
 use ratatui::prelude::*;
 use ratatui::symbols::Marker;
@@ -27,7 +27,7 @@ fn render_cpu_chart(frame: &mut Frame, area: Rect, app: &App) {
     let t = &app.theme;
     let snap = &app.snapshot;
 
-    // Newest sample sits at the right edge; older ones scroll off the left.
+    // Il campione più recente sta sul bordo destro; i più vecchi escono a sinistra.
     let len = app.history.cpu_total.len();
     let points: Vec<(f64, f64)> = app
         .history
@@ -77,13 +77,13 @@ fn render_network(frame: &mut Frame, area: Rect, app: &App) {
         let inner = outer.inner(rect);
         frame.render_widget(outer, rect);
 
-        // Left-pad with zeros so the newest sample sits at the right edge,
-        // matching the line charts.
+        // Riempie di zeri a sinistra, così il campione più recente sta sul bordo destro,
+        // come nei grafici a linee.
         let width = usize::from(inner.width);
         let recent = tail(history, width);
         let mut data = vec![0; width.saturating_sub(recent.len())];
         data.extend(recent);
-        // Keep a floor on the scale so idle noise doesn't fill the bar.
+        // Mantiene un minimo per la scala, così il rumore a riposo non riempie la barra.
         let max = data.iter().copied().max().unwrap_or(0).max(1024);
         frame.render_widget(
             Sparkline::default()
@@ -126,7 +126,7 @@ fn render_memory(frame: &mut Frame, area: Rect, app: &App) {
     );
 }
 
-/// One bar per core, flowing into extra columns when there are many cores.
+/// Una barra per core, distribuite su più colonne quando i core sono tanti.
 fn render_cores(frame: &mut Frame, area: Rect, app: &App) {
     let t = &app.theme;
     let cores = &app.snapshot.cpu_cores;
@@ -160,7 +160,7 @@ fn render_cores(frame: &mut Frame, area: Rect, app: &App) {
     }
 }
 
-/// The most recent `width` samples, oldest first.
+/// Gli ultimi `width` campioni, dal più vecchio.
 fn tail(history: &RingBuf<u64>, width: usize) -> Vec<u64> {
     let skip = history.len().saturating_sub(width);
     history.iter().skip(skip).copied().collect()

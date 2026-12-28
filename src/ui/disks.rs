@@ -1,4 +1,4 @@
-//! Disks tab: one usage gauge per mounted disk.
+//! Scheda Dischi: un indicatore di utilizzo per ogni disco montato.
 
 use ratatui::prelude::*;
 use ratatui::widgets::Gauge;
@@ -7,7 +7,7 @@ use super::widgets::block;
 use crate::app::App;
 use crate::util::fmt_bytes;
 
-/// Height of one disk entry (border + one gauge line + border).
+/// Altezza della voce di un disco (bordo + una riga di indicatore + bordo).
 const ENTRY_HEIGHT: u16 = 3;
 
 pub fn render(frame: &mut Frame, area: Rect, app: &App) {
@@ -19,7 +19,7 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App) {
         return;
     }
 
-    // Show as many entries as fit; extra disks are cut off at the bottom.
+    // Mostra tutte le voci che ci stanno; i dischi in eccesso vengono tagliati in fondo.
     let fit = usize::from(area.height / ENTRY_HEIGHT).max(1);
     let shown = &disks[..disks.len().min(fit)];
     let areas = Layout::vertical(vec![Constraint::Length(ENTRY_HEIGHT); shown.len()]).split(area);

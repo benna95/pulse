@@ -1,4 +1,4 @@
-//! Events flowing into the main loop, and the thread that produces input events.
+//! Eventi che arrivano al main loop, e il thread che produce gli eventi di input.
 
 use std::sync::mpsc::Sender;
 use std::thread;
@@ -7,28 +7,28 @@ use ratatui::crossterm::event::{self, Event as TermEvent, KeyEvent, KeyEventKind
 
 use crate::model::Snapshot;
 
-/// Everything the main loop can receive.
+/// Tutto ciò che il main loop può ricevere.
 pub enum Event {
     Key(KeyEvent),
     Resize,
-    /// Fresh system data from the collector thread.
+    /// Dati di sistema aggiornati dal thread del collector.
     Snapshot(Box<Snapshot>),
-    /// A short message to show in the footer (for example the result of a kill).
+    /// Un breve messaggio da mostrare nel footer (per esempio l'esito di un kill).
     Notice(String),
 }
 
-/// Requests sent from the UI to the collector thread, which owns `sysinfo`.
+/// Richieste inviate dalla UI al thread del collector, che possiede `sysinfo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Kill(u32),
 }
 
-/// Forward terminal input to the main loop until the channel closes.
+/// Inoltra l'input del terminale al main loop finché il canale non si chiude.
 pub fn spawn_input(tx: Sender<Event>) {
     thread::spawn(move || {
         loop {
             let event = match event::read() {
-                // Windows also reports key releases; ignore them.
+                // Windows segnala anche il rilascio dei tasti; lo ignoriamo.
                 Ok(TermEvent::Key(key)) if key.kind != KeyEventKind::Release => Event::Key(key),
                 Ok(TermEvent::Resize(..)) => Event::Resize,
                 Ok(_) => continue,

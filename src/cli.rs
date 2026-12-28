@@ -2,11 +2,11 @@ use clap::Parser;
 
 use crate::theme::ThemeName;
 
-/// Pulse: a terminal system monitor.
+/// Pulse: un monitor di sistema per il terminale.
 #[derive(Parser, Debug)]
 #[command(name = "pulse", version, about)]
 pub struct Cli {
-    /// Refresh interval in milliseconds (200-10000).
+    /// Intervallo di aggiornamento in millisecondi (200-10000).
     #[arg(
         short,
         long,
@@ -15,11 +15,11 @@ pub struct Cli {
     )]
     pub refresh: u64,
 
-    /// Colour theme.
+    /// Tema dei colori.
     #[arg(short, long, value_enum, default_value_t = ThemeName::Dark)]
     pub theme: ThemeName,
 
-    /// Skip the start-up animation.
+    /// Salta l'animazione iniziale.
     #[arg(long)]
     pub no_splash: bool,
 }

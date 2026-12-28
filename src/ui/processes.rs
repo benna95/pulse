@@ -1,4 +1,4 @@
-//! Processes tab: sortable, filterable table with a kill confirmation popup.
+//! Scheda Processi: tabella ordinabile e filtrabile, con popup di conferma del kill.
 
 use ratatui::prelude::*;
 use ratatui::widgets::{

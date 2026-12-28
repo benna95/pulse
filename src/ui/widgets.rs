@@ -1,11 +1,11 @@
-//! Small reusable pieces: bordered blocks, usage bars, popup placement.
+//! Piccoli elementi riutilizzabili: blocchi con bordo, barre di utilizzo, posizionamento dei popup.
 
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, BorderType, LineGauge};
 
 use crate::theme::Theme;
 
-/// A rounded block with a coloured title.
+/// Un blocco dagli angoli arrotondati con un titolo colorato.
 pub fn block<'a>(title: impl Into<Line<'a>>, theme: &Theme) -> Block<'a> {
     Block::bordered()
         .border_type(BorderType::Rounded)
@@ -13,7 +13,7 @@ pub fn block<'a>(title: impl Into<Line<'a>>, theme: &Theme) -> Block<'a> {
         .title(title.into().style(Style::new().fg(theme.accent).bold()))
 }
 
-/// A one-line usage bar, coloured green / yellow / red by `ratio`.
+/// Una barra di utilizzo su una riga, colorata di verde / giallo / rosso in base a `ratio`.
 pub fn usage_bar<'a>(label: impl Into<Line<'a>>, ratio: f64, theme: &Theme) -> LineGauge<'a> {
     let ratio = ratio.clamp(0.0, 1.0);
     LineGauge::default()
@@ -23,7 +23,7 @@ pub fn usage_bar<'a>(label: impl Into<Line<'a>>, ratio: f64, theme: &Theme) -> L
         .label(label)
 }
 
-/// A `width` x `height` rectangle centred in `area` (shrunk to fit).
+/// Un rettangolo `width` x `height` centrato in `area` (ridotto se non ci sta).
 pub fn centered_rect(width: u16, height: u16, area: Rect) -> Rect {
     let width = width.min(area.width);
     let height = height.min(area.height);

@@ -1,9 +1,9 @@
-//! Start-up splash: a rat walks in from the right, stands up, shakes its
-//! behind for three dance steps, then walks off to the left. After that the
-//! real application starts.
+//! Splash iniziale: un ratto entra da destra, si alza in piedi, scuote il
+//! sedere per tre passi di danza, poi esce a sinistra. Dopodiché parte
+//! l'applicazione vera e propria.
 //!
-//! The animation is a pure function of elapsed time ([`scene`]), so it is easy
-//! to test. [`draw`] renders one frame and [`run`] plays the whole thing.
+//! L'animazione è una funzione pura del tempo trascorso ([`scene`]), quindi è
+//! facile da testare. [`draw`] disegna un fotogramma e [`run`] la riproduce tutta.
 
 use std::time::{Duration, Instant};
 
@@ -15,60 +15,60 @@ use ratatui::prelude::*;
 use crate::theme::Theme;
 use crate::ui::{MIN_HEIGHT, MIN_WIDTH};
 
-/// Width and height of every art frame, in terminal cells.
+/// Larghezza e altezza di ogni fotogramma del disegno, in celle del terminale.
 pub const ART_WIDTH: usize = 19;
 pub const ART_HEIGHT: usize = 9;
 
-// ---- timeline ------------------------------------------------------------
+// ---- sequenza temporale --------------------------------------------------
 
 const ENTER: Duration = Duration::from_millis(1700);
 const RISE: Duration = Duration::from_millis(350);
-/// One hip swing (left *or* right).
+/// Un'oscillazione dei fianchi (a sinistra *o* a destra).
 const SWING: Duration = Duration::from_millis(300);
-/// A dance step is a swing left plus a swing right.
+/// Un passo di danza è un'oscillazione a sinistra più una a destra.
 pub const DANCE_STEPS: u32 = 3;
 const DROP: Duration = Duration::from_millis(350);
 const EXIT: Duration = Duration::from_millis(1400);
-/// How long a walking leg frame is shown.
+/// Per quanto tempo viene mostrato un fotogramma delle zampe in camminata.
 const STRIDE: Duration = Duration::from_millis(140);
-/// Redraw rate while the splash plays.
+/// Frequenza di ridisegno durante la splash.
 const FRAME: Duration = Duration::from_millis(40);
 
 fn dance_len() -> Duration {
     SWING * 2 * DANCE_STEPS
 }
 
-/// Total running time of the splash.
+/// Durata totale della splash.
 pub fn total() -> Duration {
     ENTER + RISE + dance_len() + DROP + EXIT
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pose {
-    /// Walking on four legs, left feet forward.
+    /// Cammina a quattro zampe, con le zampe sinistre avanti.
     WalkA,
-    /// Walking on four legs, right feet forward.
+    /// Cammina a quattro zampe, con le zampe destre avanti.
     WalkB,
-    /// Halfway between all fours and standing.
+    /// A metà tra le quattro zampe e la posizione eretta.
     Crouch,
-    /// Standing, hips pushed to the left.
+    /// In piedi, con i fianchi spinti a sinistra.
     HipLeft,
-    /// Standing, hips pushed to the right.
+    /// In piedi, con i fianchi spinti a destra.
     HipRight,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Scene {
     pub pose: Pose,
-    /// Column of the art's left edge. Negative or past the width while the
-    /// rat is partly (or fully) off screen.
+    /// Colonna del bordo sinistro del disegno. Negativa o oltre la larghezza quando
+    /// il ratto è in parte (o del tutto) fuori dallo schermo.
     pub x: i32,
-    /// Which dance step (0-based) is playing; 0 outside the dance.
+    /// Quale passo di danza (da 0) è in corso; 0 fuori dalla danza.
     pub step: u32,
 }
 
-/// Where the rat is, and what it is doing, `elapsed` after the start.
-/// Returns `None` once the splash is over.
+/// Dove si trova il ratto, e cosa sta facendo, dopo `elapsed` dall'inizio.
+/// Restituisce `None` quando la splash è finita.
 pub fn scene(elapsed: Duration, width: u16) -> Option<Scene> {
     let width = i32::from(width);
     let art = ART_WIDTH as i32;
@@ -86,7 +86,7 @@ pub fn scene(elapsed: Duration, width: u16) -> Option<Scene> {
     let mut t = elapsed;
     if t < ENTER {
         let p = t.as_secs_f64() / ENTER.as_secs_f64();
-        let eased = 1.0 - (1.0 - p).powi(2); // slows down as it arrives
+        let eased = 1.0 - (1.0 - p).powi(2); // rallenta mentre arriva
         return Some(Scene {
             pose: walk(t),
             x: lerp(width, center, eased),
@@ -129,7 +129,7 @@ pub fn scene(elapsed: Duration, width: u16) -> Option<Scene> {
 
     if t < EXIT {
         let p = t.as_secs_f64() / EXIT.as_secs_f64();
-        let eased = p * p; // speeds up as it leaves
+        let eased = p * p; // accelera mentre se ne va
         return Some(Scene {
             pose: walk(t),
             x: lerp(center, -art, eased),
@@ -139,13 +139,13 @@ pub fn scene(elapsed: Duration, width: u16) -> Option<Scene> {
     None
 }
 
-// ---- art -----------------------------------------------------------------
+// ---- disegno -------------------------------------------------------------
 
-// Everything below is plain ASCII so one char is one cell.
+// Tutto ciò che segue è ASCII puro, quindi un carattere è una cella.
 
 const HEAD: [&str; 4] = ["  __   __  ", " (__)-(__) ", "  ( o.o )  ", " ==( Y )== "];
 
-/// A standing, dancing rat. Only the hips, legs and tail move.
+/// Un ratto in piedi che balla. Si muovono solo fianchi, zampe e coda.
 fn dancing(hip_shift: i32, arms_up: bool, tail: &str) -> [String; ART_HEIGHT] {
     let arms = if arms_up {
         r"\_/     \_/"
@@ -165,14 +165,14 @@ fn dancing(hip_shift: i32, arms_up: bool, tail: &str) -> [String; ART_HEIGHT] {
     ];
     let mut out: [String; ART_HEIGHT] = Default::default();
     for (i, row) in rows.iter().enumerate() {
-        // Head, arms and belly stay put; hips, legs and feet swing.
+        // Testa, braccia e pancia stanno ferme; fianchi, zampe e piedi oscillano.
         let shift = if i >= 6 { hip_shift } else { 0 };
         out[i] = place(row, 4 + shift);
     }
     out
 }
 
-/// Four-legged rat, facing left.
+/// Ratto a quattro zampe, rivolto a sinistra.
 fn walking(legs: &str) -> [String; ART_HEIGHT] {
     let rows = [
         "",
@@ -211,7 +211,7 @@ fn crouching() -> [String; ART_HEIGHT] {
     out
 }
 
-/// Indent `row` by `indent` columns (can be negative) and clip to the frame.
+/// Fa rientrare `row` di `indent` colonne (anche negative) e la ritaglia al fotogramma.
 fn place(row: &str, indent: i32) -> String {
     let mut s = if indent >= 0 {
         format!("{}{row}", " ".repeat(indent as usize))
@@ -222,7 +222,7 @@ fn place(row: &str, indent: i32) -> String {
     s
 }
 
-/// The art for a pose, one string per row.
+/// Il disegno di una posa, una stringa per riga.
 pub fn art(pose: Pose) -> [String; ART_HEIGHT] {
     match pose {
         Pose::WalkA => walking(r"    /|      |\"),
@@ -235,8 +235,8 @@ pub fn art(pose: Pose) -> [String; ART_HEIGHT] {
 
 // ---- rendering -----------------------------------------------------------
 
-/// Write `line` into the buffer starting at column `x`, clipping at the
-/// edges. Spaces are transparent.
+/// Scrive `line` nel buffer a partire dalla colonna `x`, ritagliandola ai
+/// bordi. Gli spazi sono trasparenti.
 fn blit(buf: &mut Buffer, area: Rect, x: i32, y: u16, line: &str, style: Style) {
     if y < area.top() || y >= area.bottom() {
         return;
@@ -258,7 +258,7 @@ fn centered(buf: &mut Buffer, area: Rect, y: u16, text: &str, style: Style) {
     blit(buf, area, x, y, text, style);
 }
 
-/// Draw the splash as it looks `elapsed` after the start.
+/// Disegna la splash come appare dopo `elapsed` dall'inizio.
 pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
     let area = frame.area();
     let Some(scene) = scene(elapsed, area.width) else {
@@ -276,7 +276,7 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
         centered(buf, area, top - 2, "terminal system monitor", dim);
     }
 
-    // Floor.
+    // Pavimento.
     blit(
         buf,
         area,
@@ -286,12 +286,12 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
         dim,
     );
 
-    // The rat.
+    // Il ratto.
     for (row, line) in art(scene.pose).iter().enumerate() {
         blit(buf, area, scene.x, top + row as u16, line, accent);
     }
 
-    // Music notes while dancing.
+    // Note musicali durante la danza.
     match scene.pose {
         Pose::HipLeft => blit(buf, area, scene.x + ART_WIDTH as i32, top + 1, "♪", dim),
         Pose::HipRight => blit(buf, area, scene.x - 2, top + 1, "♫", dim),
@@ -303,16 +303,16 @@ pub fn draw(frame: &mut Frame, elapsed: Duration, theme: &Theme) {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    /// Played to the end, or the terminal was too small to bother.
+    /// Riprodotta fino alla fine, oppure il terminale era troppo piccolo.
     Done,
-    /// The user pressed a key.
+    /// L'utente ha premuto un tasto.
     Skipped,
-    /// The user pressed Ctrl+C: leave the program.
+    /// L'utente ha premuto Ctrl+C: esce dal programma.
     Quit,
 }
 
-/// Play the splash. It reads the keyboard itself, so call it before the
-/// input thread starts.
+/// Riproduce la splash. Legge la tastiera direttamente, quindi va chiamata prima
+/// che parta il thread di input.
 pub fn run(terminal: &mut DefaultTerminal, theme: &Theme) -> Result<Outcome> {
     let size = terminal.size()?;
     if size.width < MIN_WIDTH || size.height < MIN_HEIGHT {
@@ -442,7 +442,7 @@ mod tests {
     #[test]
     fn hips_actually_move_between_swings() {
         assert_ne!(art(Pose::HipLeft)[6], art(Pose::HipRight)[6]);
-        // The head does not move.
+        // La testa non si muove.
         assert_eq!(art(Pose::HipLeft)[1], art(Pose::HipRight)[1]);
     }
 
@@ -490,7 +490,7 @@ mod tests {
         assert!(!text.contains("o.o"), "{text}");
     }
 
-    /// Prints every pose so the art can be checked by eye:
+    /// Stampa ogni posa, così il disegno si può controllare a occhio:
     /// `cargo test preview_art -- --ignored --nocapture`
     #[test]
     #[ignore = "prints art for eyeballing"]

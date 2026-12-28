@@ -1,4 +1,4 @@
-//! Colour palettes. Every colour used by the UI comes from here.
+//! Palette di colori. Ogni colore usato dalla UI proviene da qui.
 
 use clap::ValueEnum;
 use ratatui::style::Color;
@@ -66,7 +66,7 @@ impl Theme {
         }
     }
 
-    /// Colour for a 0..=100 usage value: green, then yellow, then red.
+    /// Colore per un valore di utilizzo 0..=100: verde, poi giallo, poi rosso.
     pub fn level(&self, percent: f64) -> Color {
         if percent < 50.0 {
             self.good

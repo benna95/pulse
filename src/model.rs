@@ -1,14 +1,14 @@
-//! Plain data types produced by the collector and consumed by the UI.
+//! Semplici tipi di dati prodotti dal collector e usati dalla UI.
 //!
-//! Nothing in here depends on `sysinfo`, so the UI stays easy to test.
+//! Niente qui dipende da `sysinfo`, così la UI resta facile da testare.
 
 #[derive(Clone, Debug, Default)]
 pub struct Snapshot {
     pub sys: SysInfo,
     pub cpu_brand: String,
-    /// Global CPU usage, 0..=100.
+    /// Uso globale della CPU, 0..=100.
     pub cpu_total: f32,
-    /// Per-core CPU usage, 0..=100 each.
+    /// Uso della CPU per ogni core, 0..=100 ciascuno.
     pub cpu_cores: Vec<f32>,
     pub mem: MemStats,
     pub nets: Vec<NetStats>,
@@ -45,9 +45,9 @@ impl MemStats {
 #[derive(Clone, Debug, Default)]
 pub struct NetStats {
     pub name: String,
-    /// Bytes per second received since the previous snapshot.
+    /// Byte al secondo ricevuti dallo snapshot precedente.
     pub rx_rate: u64,
-    /// Bytes per second transmitted since the previous snapshot.
+    /// Byte al secondo trasmessi dallo snapshot precedente.
     pub tx_rate: u64,
     pub rx_total: u64,
     pub tx_total: u64,
@@ -77,14 +77,14 @@ impl DiskStats {
 pub struct ProcInfo {
     pub pid: u32,
     pub name: String,
-    /// CPU usage normalised by core count, so it never exceeds 100.
+    /// Uso della CPU normalizzato per il numero di core, così non supera mai 100.
     pub cpu: f32,
     pub mem: u64,
     pub status: String,
     pub user: String,
 }
 
-/// `part / whole` clamped to 0..=1, and 0 when `whole` is 0.
+/// `part / whole` limitato a 0..=1, e 0 quando `whole` è 0.
 pub fn ratio(part: u64, whole: u64) -> f64 {
     if whole == 0 {
         0.0
@@ -93,7 +93,7 @@ pub fn ratio(part: u64, whole: u64) -> f64 {
     }
 }
 
-/// Loopback interfaces are excluded from the aggregate network graphs.
+/// Le interfacce di loopback sono escluse dai grafici di rete aggregati.
 pub fn is_loopback(name: &str) -> bool {
     name == "lo" || name == "lo0" || name.to_ascii_lowercase().starts_with("loopback")
 }
@@ -102,7 +102,7 @@ pub fn is_loopback(name: &str) -> bool {
 pub mod sample {
     use super::*;
 
-    /// A fixed snapshot for unit and render tests.
+    /// Uno snapshot fisso per i test unitari e di rendering.
     pub fn snapshot() -> Snapshot {
         let procs = [
             (1, "init", 0.1, 4 << 20, "Sleep", "root"),

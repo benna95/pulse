@@ -1,6 +1,6 @@
-//! Rendering. Draws the current `App` state; it never talks to `sysinfo`.
-//! (It takes `&mut App` only because ratatui's `TableState` is mutated while
-//! rendering a table.)
+//! Rendering. Disegna lo stato attuale di `App`; non comunica mai con `sysinfo`.
+//! (Prende `&mut App` solo perché il `TableState` di ratatui viene modificato
+//! durante il rendering di una tabella.)
 
 mod disks;
 mod help;
@@ -15,7 +15,7 @@ use ratatui::widgets::{Clear, Paragraph, Tabs};
 use crate::app::{App, Mode, Tab};
 use crate::util::fmt_duration;
 
-/// Smallest terminal we lay out for.
+/// Il terminale più piccolo per cui è previsto il layout.
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
 
@@ -165,7 +165,7 @@ mod tests {
         app
     }
 
-    /// Render `app` on a `width` x `height` terminal and return all text.
+    /// Disegna `app` su un terminale `width` x `height` e restituisce tutto il testo.
     fn draw(app: &mut App, width: u16, height: u16) -> String {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal.draw(|f| render(f, app)).unwrap();
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn processes_tab_shows_filter_line() {
         let mut app = app();
-        // Type the filter through real key events so the view is refiltered.
+        // Digita il filtro con veri eventi di tastiera, così la vista viene rifiltrata.
         for c in "/fire".chars() {
             let key = KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE);
             app.handle_event(Event::Key(key));

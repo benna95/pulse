@@ -1,13 +1,13 @@
-//! Fixed-size history buffers that feed the graphs.
+//! Buffer storici di dimensione fissa che alimentano i grafici.
 
 use std::collections::VecDeque;
 
 use crate::model::{Snapshot, is_loopback};
 
-/// Number of samples kept for every graph.
+/// Numero di campioni conservati per ogni grafico.
 pub const HISTORY_LEN: usize = 120;
 
-/// A ring buffer that drops the oldest value when full.
+/// Un buffer circolare che scarta il valore più vecchio quando è pieno.
 #[derive(Clone, Debug)]
 pub struct RingBuf<T> {
     buf: VecDeque<T>,
@@ -45,13 +45,13 @@ impl<T> RingBuf<T> {
     }
 }
 
-/// Everything the graphs need to draw a trend line.
+/// Tutto ciò che serve ai grafici per disegnare l'andamento.
 #[derive(Clone, Debug)]
 pub struct History {
     pub cpu_total: RingBuf<f64>,
-    /// Aggregate download rate over all non-loopback interfaces, bytes/s.
+    /// Velocità totale di download su tutte le interfacce non loopback, byte/s.
     pub net_rx: RingBuf<u64>,
-    /// Aggregate upload rate over all non-loopback interfaces, bytes/s.
+    /// Velocità totale di upload su tutte le interfacce non loopback, byte/s.
     pub net_tx: RingBuf<u64>,
 }
 

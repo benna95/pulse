@@ -1,4 +1,4 @@
-//! Small formatting helpers shared by every tab.
+//! Piccole funzioni di formattazione condivise da tutte le schede.
 
 const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
 
