@@ -220,7 +220,7 @@ pub fn spawn(
                     let snapshot = collector.collect();
                     last_update = Some(Instant::now());
                     // lo invio al thread principale; se il thread principale ha chiuso il canale (per esempio all'uscita), esco dal loop e termino il thread
-                    if tx.send(Event::Snapshot(Box::new(snapshot))).is_err() {
+                    if tx.send(Event::Snapshot(Box::new(snapshot))).is_err() { // snapshot è un Box perché è grande e non voglio copiarlo
                         #[cfg(debug_assertions)]
                         eprintln!("canale chiuso, fermo il collector; riga: {}", line!());
                         break;

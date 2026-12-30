@@ -3,6 +3,9 @@
 use clap::ValueEnum;
 use ratatui::style::Color;
 
+// ValueEnum è un derive macro che genera il codice per far sì che l'enum 
+// possa essere usato come argomento della CLI, con i valori ammessi limitati 
+// ai nomi dei vari variant. Il valore di default è Dark.
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum ThemeName {
     Dark,

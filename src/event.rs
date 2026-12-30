@@ -27,14 +27,14 @@ pub enum Command {
 pub fn spawn_input(tx: Sender<Event>) {
     thread::spawn(move || {
         loop {
-            let event = match event::read() {
+            let event = match event::read() { // mi metto in ascolto di eventi di input (tasti premuti e ridimensionamenti)
                 // Windows segnala anche il rilascio dei tasti; lo ignoriamo.
                 Ok(TermEvent::Key(key)) if key.kind != KeyEventKind::Release => Event::Key(key),
                 Ok(TermEvent::Resize(..)) => Event::Resize,
                 Ok(_) => continue,
                 Err(_) => break,
             };
-            if tx.send(event).is_err() {
+            if tx.send(event).is_err() { 
                 break;
             }
         }

@@ -8,15 +8,21 @@ use crate::theme::ThemeName;
 pub struct Cli {
     /// Intervallo di aggiornamento in millisecondi (200-10000).
     #[arg(
-        short,
-        long,
+        short, // -r 500
+        long,  // --refresh 500
         default_value_t = 1000,
         value_parser = clap::value_parser!(u64).range(200..=10_000)
     )]
     pub refresh: u64,
 
     /// Tema dei colori.
-    #[arg(short, long, value_enum, default_value_t = ThemeName::Dark)]
+    #[arg(
+        short,
+        long,
+        // i valori ammessi sono solo quelli dell'enum ThemeName, e il default è Dark
+        value_enum, // guardare il trait ValueEnum in src/theme.rs per capire come funziona
+        default_value_t = ThemeName::Dark
+    )]
     pub theme: ThemeName,
 
     /// Salta l'animazione iniziale.

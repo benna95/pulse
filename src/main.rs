@@ -68,12 +68,33 @@ fn run(terminal: &mut DefaultTerminal, cli: &Cli, collector: Collector) -> Resul
 
     // main loop: disegna, poi blocca in attesa di un evento, poi gestisce tutti gli eventi in coda
     while !app.should_quit {
+        // tutta la grafica sta qui; il cuore di Ratatui è il trait `Widget`, 
+        // che sa disegnare se stesso in un rettangolo del terminale
         terminal.draw(|frame| ui::render(frame, &mut app))?;
 
         // Attende un evento, poi svuota tutto ciò che è in coda, così una raffica
-        // di input costa un solo ridisegno, non uno per evento.
+        // di input costa un solo ridisegno, non uno per evento. 
+        // Un evento arriva sempre perché il collector invia snapshot periodici.
         let Ok(first) = event_rx.recv() else { break };
+        #[cfg(debug_assertions)]
+        eprintln!("evento ricevuto; riga: {}", line!());
         app.handle_event(first);
+        // ogni chiamata a try_recv toglie dalla coda un evento, in particolare il più vecchio; 
+        // ritorna subito con un errore se non ci sono eventi in coda
+        // così gestisco tutti gli eventi in coda prima di ridisegnare
+        // next diventa il propietario dell'evento
+        /* 
+        supponiamo che nella coda (event_rx.try_recv()) ci siano due eventi: Key ↓ e Snapshot: 
+            1. handle_event(Key ↓)     → on_key       → la selezione passa dalla riga 0 alla 1
+            2. handle_event(Snapshot)  → on_snapshot  → nuovi dati di CPU, RAM e processi
+            3. coda vuota
+            4. terminal.draw(...)      → mostra selezione spostata E dati nuovi, insieme   
+
+            Le due funzioni on_key e on_snapshot vengono eseguite entrambe, una dopo l'altra, 
+            non in parallelo e senza che una sostituisca l'altra. 
+            Ciascuna modifica una parte di App, e le modifiche si sommano; poi al prossimo ridisegno si vedono tutte insieme.
+            questo è il vantaggio del ciclo while appena sotto
+        */
         while let Ok(next) = event_rx.try_recv() {
             app.handle_event(next);
         }
